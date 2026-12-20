@@ -1,4 +1,4 @@
-name: Build Android APK
+name: Build Karnegar 2 APK
 
 on:
   workflow_dispatch:
@@ -20,11 +20,8 @@ jobs:
       - name: Install Android SDK
         shell: bash
         run: |
-          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | head -n 1)
-          if [ -z "$SDKMANAGER" ]; then
-            echo "Android SDK manager not found"
-            exit 1
-          fi
+          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager -print -quit)
+          test -n "$SDKMANAGER"
           set +o pipefail
           yes | "$SDKMANAGER" --licenses
           set -o pipefail
@@ -34,10 +31,17 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Extract project
+        run: |
+          mkdir -p "$RUNNER_TEMP/karnegar-v2"
+          unzip -q Karnegar-v2.zip -d "$RUNNER_TEMP/karnegar-v2"
+
       - name: Build APK
-        run: gradle assembleDebug --stacktrace
+        working-directory: ${{ runner.temp }}/karnegar-v2/Karnegar
+        run: gradle :app:assembleDebug --no-daemon
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Karnegar-APK
-          path: app/build/outputs/apk/debug/*.apk
+          name: Karnegar-v2-APK
+          path: ${{ runner.temp }}/karnegar-v2/Karnegar/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
